@@ -1,4 +1,4 @@
-# Senescence-aware filtering reveals robust predictors of cancer immunotherapy outcomes
+# Senescence-aware filtering facilitates robust predictors of cancer immunotherapy outcomes
 Code for reproducibility
 
 ## Packages and versions
