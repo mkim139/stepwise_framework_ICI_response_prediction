@@ -100,24 +100,6 @@ def repeated_loocv_IC(num_iters):
                 if edf.shape[1] < patNum_cutoff:
                     continue
 
-                # scale (gene expression)
-                tmp = StandardScaler().fit_transform(edf.T.values[1:])
-                new_tmp = defaultdict(list)
-                new_tmp['genes'] = edf['genes'].tolist()
-                for s_idx, sample in enumerate(edf.columns[1:]):
-                    new_tmp[sample] = tmp[s_idx]
-                edf = pd.DataFrame(data=new_tmp, columns=edf.columns)
-
-                # scale (pathway expression)
-                tmp = StandardScaler().fit_transform(epdf.T.values[1:])
-                new_tmp = defaultdict(list)
-                new_tmp['pathway'] = epdf['pathway'].tolist()
-                for s_idx, sample in enumerate(epdf.columns[1:]):
-                    new_tmp[sample] = tmp[s_idx]
-                epdf = pd.DataFrame(data=new_tmp, columns=epdf.columns)
-
-            
-
                 ## features, labels
                 #exp_dic, responses = defaultdict(list), []
                 exp_dic = defaultdict(list)
@@ -251,19 +233,22 @@ def repeated_loocv_IC(num_iters):
                                     np.random.shuffle(shuffle_idx)
                             else:
                                 shuffle_idx = np.arange(len(y_train))
+                            scaler = StandardScaler()
+                            X_train_scaled = scaler.fit_transform(X_train)
+                            X_test_scaled = scaler.transform(X_test)
                             cnc=cncount
-                            gcv_single = netbio(X_train[shuffle_idx],y_train[shuffle_idx],np.array([0]*len(y_train)),mltype=finalmltype,cncount=cnc)
+                            gcv_single = netbio(X_train_scaled[shuffle_idx],y_train[shuffle_idx],np.array([0]*len(y_train)),mltype=finalmltype,cncount=cnc)
                 
                             ##########################original result
                             # predictions
                             if predict_proba :
-                                pred_status = gcv_single.best_estimator_.predict_proba(X_test)[0][1]
+                                pred_status = gcv_single.best_estimator_.predict_proba(X_test_scaled)[0][1]
                             else:
-                                pred_status = gcv_single.best_estimator_.predict(X_test)[0]
+                                pred_status = gcv_single.best_estimator_.predict(X_test_scaled)[0]
 
                             obs_responses.append(y_test[0])
                             pred_responses.append(pred_status)
-                            pred_probabilities.append(gcv_single.best_estimator_.predict_proba(X_test)[0][1])
+                            pred_probabilities.append(gcv_single.best_estimator_.predict_proba(X_test_scaled)[0][1])
 
                             # pred_output
                             pred_output['study'].append(study)
