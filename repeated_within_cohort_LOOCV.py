@@ -148,24 +148,6 @@ def repeated_loocv(filtertype,num_iters):
                 if edf.shape[1] < patNum_cutoff:
                     continue
 
-                # scale (gene expression)
-                tmp = StandardScaler().fit_transform(edf.T.values[1:])
-                new_tmp = defaultdict(list)
-                new_tmp['genes'] = edf['genes'].tolist()
-                for s_idx, sample in enumerate(edf.columns[1:]):
-                    new_tmp[sample] = tmp[s_idx]
-                edf = pd.DataFrame(data=new_tmp, columns=edf.columns)
-
-                # scale (pathway expression)
-                tmp = StandardScaler().fit_transform(epdf.T.values[1:])
-                new_tmp = defaultdict(list)
-                new_tmp['pathway'] = epdf['pathway'].tolist()
-                for s_idx, sample in enumerate(epdf.columns[1:]):
-                    new_tmp[sample] = tmp[s_idx]
-                epdf = pd.DataFrame(data=new_tmp, columns=epdf.columns)
-
-            
-
                 ## features, labels
                 #exp_dic, responses = defaultdict(list), []
                 exp_dic = defaultdict(list)
@@ -303,8 +285,16 @@ def repeated_loocv(filtertype,num_iters):
                                 continue
                             train_idx = np.delete(train_idx, np.where(train_idx == test_idx[0]))
                             # train test split
-                            X_train, X_test, y_train, y_test = exp_dic[test_type][train_idx], exp_dic[test_type][test_idx], responses[train_idx], responses[test_idx]
-                            X_train_all, X_test_all, y_train_all, y_test_all = exp_dic['Netbio+Netbio-senescence'][train_idx], exp_dic['Netbio+Netbio-senescence'][test_idx], responses[train_idx], responses[test_idx]
+                            scaled_exp_dic = {}
+                            for feature_type, feature_array in exp_dic.items():
+                                scaler = StandardScaler()
+                                scaled_feature_array = np.empty_like(feature_array, dtype=float)
+                                scaled_feature_array[train_idx] = scaler.fit_transform(feature_array[train_idx])
+                                scaled_feature_array[test_idx] = scaler.transform(feature_array[test_idx])
+                                scaled_exp_dic[feature_type] = scaled_feature_array
+
+                            X_train, X_test, y_train, y_test = scaled_exp_dic[test_type][train_idx], scaled_exp_dic[test_type][test_idx], responses[train_idx], responses[test_idx]
+                            X_train_all, X_test_all, y_train_all, y_test_all = scaled_exp_dic['Netbio+Netbio-senescence'][train_idx], scaled_exp_dic['Netbio+Netbio-senescence'][test_idx], responses[train_idx], responses[test_idx]
                             orthomodel = 'NetBio'
                             done = None
                             if shuffle_traind:
@@ -320,9 +310,9 @@ def repeated_loocv(filtertype,num_iters):
                                     cnc = 3
                                 else:
                                     cnc = 5
-                                sene_pred, sene_proba, sene_test_pred, _ = filtering(exp_dic,responses,train_idx,test_idx,shuffle_idx,diff_thres=dt,sens_thres=st,return_auc=False,cncount=cnc)
+                                sene_pred, sene_proba, sene_test_pred, _ = filtering(scaled_exp_dic,responses,train_idx,test_idx,shuffle_idx,diff_thres=dt,sens_thres=st,return_auc=False,cncount=cnc)
                             elif (filtertype == 'random'):
-                                sene_pred, sene_proba, sene_test_pred = filter_random(exp_dic,responses,train_idx,test_idx,shuffle_idx,diff_thres=dt,sens_thres=st)
+                                sene_pred, sene_proba, sene_test_pred = filter_random(scaled_exp_dic,responses,train_idx,test_idx,shuffle_idx,diff_thres=dt,sens_thres=st)
                             if study == 'Prat':
                                 cnc = cnc
                             else:

@@ -127,24 +127,6 @@ for fldr in os.listdir(data_dir):
 		if edf.shape[1] < patNum_cutoff:
 			continue
 
-		# scale (gene expression)
-		tmp = StandardScaler().fit_transform(edf.T.values[1:])
-		new_tmp = defaultdict(list)
-		new_tmp['genes'] = edf['genes'].tolist()
-		for s_idx, sample in enumerate(edf.columns[1:]):
-			new_tmp[sample] = tmp[s_idx]
-		edf = pd.DataFrame(data=new_tmp, columns=edf.columns)
-
-		# scale (pathway expression)
-		tmp = StandardScaler().fit_transform(epdf.T.values[1:])
-		new_tmp = defaultdict(list)
-		new_tmp['pathway'] = epdf['pathway'].tolist()
-		for s_idx, sample in enumerate(epdf.columns[1:]):
-			new_tmp[sample] = tmp[s_idx]
-		epdf = pd.DataFrame(data=new_tmp, columns=epdf.columns)
-
-	
-
 		## features, labels
 		#exp_dic, responses = defaultdict(list), []
 		exp_dic = defaultdict(list)
@@ -275,7 +257,10 @@ for fldr in os.listdir(data_dir):
 				aucs_compares = []
 				for train_idx, test_idx in loo.split(exp_dic[test_type]):
 					# train test split
-					X_train, X_test, y_train, y_test = exp_dic[test_type][train_idx], exp_dic[test_type][test_idx], responses[train_idx], responses[test_idx]
+					scaler = StandardScaler()
+					X_train = scaler.fit_transform(exp_dic[test_type][train_idx])
+					X_test = scaler.transform(exp_dic[test_type][test_idx])
+					y_train, y_test = responses[train_idx], responses[test_idx]
 					gcv_single = netbio(X_train,y_train,np.array([0]*len(y_train)),mltype=finalmltype)
 
 					# predictions
